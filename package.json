@@ -4,6 +4,20 @@
   "description": "High-resolution progress bar component for Ink with 1/8 block precision",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/45deg/ink-fine-progress.git"
+  },
+  "homepage": "https://github.com/45deg/ink-fine-progress#readme",
+  "bugs": {
+    "url": "https://github.com/45deg/ink-fine-progress/issues"
+  },
+  "keywords": [
+    "ink",
+    "progress-bar",
+    "cli",
+    "terminal"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -31,7 +45,7 @@
     "example:basic": "tsx examples/basic.tsx",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "npm run ci && npm publish --access public --provenance",
+    "release": "npm publish",
     "prepublishOnly": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {

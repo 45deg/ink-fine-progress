@@ -2,7 +2,7 @@
 
 High-resolution progress bar for [Ink](https://github.com/vadimdemedes/ink), with **1/8 sub-character rendering** using Unicode block elements.
 
-![ink-fine-progress demo](./images/progress.gif)
+![ink-fine-progress demo](https://raw.githubusercontent.com/45deg/ink-fine-progress/refs/heads/main/images/progress.gif)
 
 ## Features
 
