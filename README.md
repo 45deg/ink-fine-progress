@@ -2,17 +2,19 @@
 
 High-resolution progress bar for [Ink](https://github.com/vadimdemedes/ink), with **1/8 sub-character rendering** using Unicode block elements.
 
+![ink-fine-progress demo](./images/progress.gif)
+
 ## Features
 
 - 1-char = 8 steps (`█` + `▏▎▍▌▋▊▉`)
 - Optional classic full-block mode (`mode="full"`) for old-school behavior
 - `sub` mode empty area is always space (tqdm-like)
 - Percent field is fixed-width (`"  8%"`, `" 25%"`, `"100%"`)
-- Optional centered label in `full` mode (`centerText`) with fill-aware color inversion
+- Optional centered percent label (`percentPosition="center"`) with fill-aware color inversion
 - Width-aware text layout for centered labels (handles wide Unicode glyphs)
 - Works with fixed `width` or parent `<Box width={...}>` + `width="100%"`
 - Unified track background with `backgroundColor` (filled/unfilled consistent)
-- Optional percent label (`left` / `right` / `none`)
+- Optional percent label (`left` / `right` / `center` / `none`)
 - Optional border wrapping via Ink `<Box borderStyle="...">`
 - `<Text>` prop passthrough (style, wrap, dimColor, bold, etc.)
 
@@ -79,8 +81,7 @@ npm run example:basic
   mode="full"
   backgroundColor="magenta"
   backgroundCharacter="░"
-  centerText={`${Math.round((done / total) * 100)}%`}
-  showPercent={false}
+  percentPosition="center"
 />
 ```
 
@@ -93,9 +94,8 @@ npm run example:basic
 | `width` | `number \| string` | `"100%"` | Track container width; use number for fixed width or `"100%"` to follow parent width |
 | `color` | `TextProps["color"]` | `undefined` | Foreground color (Ink `Text` compatible) |
 | `backgroundColor` | `TextProps["backgroundColor"]` | `undefined` | Background color (Ink `Text` compatible) |
-| `centerText` | `string` | `undefined` | Center label (`full` mode only). On filled area: `color=backgroundColor`, `background=color`; on empty area: `color=color`, `background=backgroundColor` |
 | `showPercent` | `boolean` | `true` | Show/hide percent label |
-| `percentPosition` | `"left" \| "right" \| "none"` | `"right"` | Percent label placement |
+| `percentPosition` | `"left" \| "right" \| "center" \| "none"` | `"right"` | Percent label placement. In `center`, filled area uses `color=backgroundColor, background=color` and empty area uses normal colors |
 | `mode` | `"sub" \| "full"` | `"sub"` | `sub`: 1/8 partial blocks, `full`: full blocks only |
 | `borderStyle` | `BoxProps["borderStyle"]` | `undefined` | Wrap output in bordered Ink `Box` |
 | `character` | `string` | `"█"` | Full block character |

@@ -82,7 +82,7 @@ describe('renderProgressBarTrack', () => {
 });
 
 describe('ProgressBar component', () => {
-  it('segments centered text by filled/empty boundary', () => {
+  it('segments centered label by filled/empty boundary', () => {
     expect(getCenterTextSegments('25%', 8, 10)).toEqual([
       {text: '25', overFilled: true},
       {text: '%', overFilled: false}
@@ -160,15 +160,14 @@ describe('ProgressBar component', () => {
     `);
   });
 
-  it('renders centered text only in full mode', () => {
+  it('renders centered percent when percentPosition is center', () => {
     const {lastFrame, rerender} = render(
       <ProgressBar
         value={25}
         total={100}
         width={16}
         mode="full"
-        centerText="25%"
-        showPercent={false}
+        percentPosition="center"
         backgroundCharacter="░"
       />
     );
@@ -181,15 +180,14 @@ describe('ProgressBar component', () => {
         total={100}
         width={16}
         mode="sub"
-        centerText="25%"
-        showPercent={false}
+        percentPosition="none"
       />
     );
 
     expect(lastFrame()).not.toContain('25%');
   });
 
-  it('snapshot: center text boundary segmentation', () => {
+  it('snapshot: center label boundary segmentation', () => {
     expect(getCenterTextSegments('25%', 8, 10)).toMatchInlineSnapshot(`
       [
         {
@@ -204,36 +202,47 @@ describe('ProgressBar component', () => {
     `);
   });
 
-  it('snapshot: centered text crossing filled/empty boundary', () => {
+  it('snapshot: centered percent crossing filled/empty boundary', () => {
     const {lastFrame} = render(
       <ProgressBar
         value={45}
         total={100}
         width={20}
         mode="full"
-        centerText="45%"
-        showPercent={false}
+        percentPosition="center"
         backgroundCharacter="░"
       />
     );
 
-    expect(lastFrame()).toMatchInlineSnapshot('"████████45%░░░░░░░░░"');
+    expect(lastFrame()).toMatchInlineSnapshot('"████████ 45%░░░░░░░░"');
   });
 
-  it('keeps display width when center text contains wide characters', () => {
-    const {lastFrame} = render(
+  it('keeps display width stable for centered percent across 1/2/3 digits', () => {
+    const {lastFrame, rerender} = render(
       <ProgressBar
-        value={60}
+        value={8}
         total={100}
         width={12}
         mode="full"
-        centerText="進捗100%"
-        showPercent={false}
+        percentPosition="center"
         backgroundCharacter="░"
       />
     );
 
-    expect(stringWidth(lastFrame() ?? '')).toBe(12);
+    const width1 = stringWidth(lastFrame() ?? '');
+
+    rerender(
+      <ProgressBar
+        value={100}
+        total={100}
+        width={12}
+        mode="full"
+        percentPosition="center"
+        backgroundCharacter="░"
+      />
+    );
+
+    expect(stringWidth(lastFrame() ?? '')).toBe(width1);
   });
 
   it('renders border and left percent position', () => {

@@ -56,7 +56,7 @@ function Gallery() {
       </Box>
 
       <Box marginTop={1} flexDirection="column">
-        <Text dimColor>4. Classic full-block mode + centered text</Text>
+        <Text dimColor>4. Classic full-block mode + centered percent</Text>
         <Box width={44}>
           <ProgressBar
             value={progress}
@@ -65,8 +65,7 @@ function Gallery() {
             color="magentaBright"
             backgroundColor="blackBright"
             backgroundCharacter="░"
-            centerText={`${Math.round(progress)}%`}
-            showPercent={false}
+            percentPosition="center"
           />
         </Box>
       </Box>

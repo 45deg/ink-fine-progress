@@ -16,7 +16,7 @@ const DEFAULT_TOTAL = 100;
 const DEFAULT_FALLBACK_WIDTH = 80;
 
 export type BackgroundCharacter = ' ' | '░' | '▒' | '▓';
-export type PercentPosition = 'left' | 'right' | 'none';
+export type PercentPosition = 'left' | 'right' | 'center' | 'none';
 export type ProgressBarMode = 'sub' | 'full';
 export type PartialBlockCharacter = (typeof PARTIAL_BLOCKS)[number];
 
@@ -49,7 +49,6 @@ export interface HighResProgressBarProps
   readonly width?: number | string;
   readonly color?: TextProps['color'];
   readonly backgroundColor?: TextProps['backgroundColor'];
-  readonly centerText?: string;
   readonly showPercent?: boolean;
   readonly percentPosition?: PercentPosition;
   readonly mode?: ProgressBarMode;
@@ -67,11 +66,15 @@ const normalizeFinite = (value: number, fallback: number): number =>
 const normalizeNonNegativeInteger = (value: number, fallback = 0): number =>
   Math.max(0, Math.floor(normalizeFinite(value, fallback)));
 
+// Terminal text layout must be based on display columns rather than string
+// length because CJK/emoji can occupy multiple columns.
 const getDisplayWidth = (value: string): number => stringWidth(value);
 
 const getCharacterDisplayWidth = (value: string): number =>
   Math.max(1, getDisplayWidth(value));
 
+// Truncate by terminal display columns (not UTF-16 length), so wide glyphs
+// don't break layout calculations.
 const truncateToDisplayWidth = (value: string, maxWidth: number): string => {
   const safeMaxWidth = normalizeNonNegativeInteger(maxWidth, 0);
   if (safeMaxWidth === 0 || value.length === 0) {
@@ -111,6 +114,8 @@ const normalizeRatio = (value: number, total: number): number => {
   return clamp(normalizedValue, 0, safeTotal) / safeTotal;
 };
 
+// Numeric width values include border columns at the outer Box level, so we
+// reserve 2 columns for the border frame when present.
 const getContentWidthFromProp = (
   width: HighResProgressBarProps['width'],
   hasBorder: boolean
@@ -124,18 +129,20 @@ const getContentWidthFromProp = (
 };
 
 export const getCenterTextSegments = (
-  centerText: string,
+  centerLabel: string,
   startColumn: number,
   filledColumns: number
 ): CenterTextSegment[] => {
-  if (centerText.length === 0) {
+  if (centerLabel.length === 0) {
     return [];
   }
 
   const segments: CenterTextSegment[] = [];
   let consumedColumns = 0;
 
-  for (const character of centerText) {
+  // Split center text where it crosses the filled boundary so each segment can
+  // use the correct foreground/background inversion rule.
+  for (const character of centerLabel) {
     const overFilled = startColumn + consumedColumns < filledColumns;
     const previous = segments.at(-1);
 
@@ -167,6 +174,7 @@ export const getProgressBarPieces = ({
   mode = 'sub'
 }: Pick<RenderProgressBarTrackOptions, 'value' | 'total' | 'width' | 'mode'>): ProgressBarPieces => {
   // Split float progress into "full cells + one partial cell + remaining cells".
+  // In full mode, partial cells are disabled to mimic classic bar behavior.
   const safeWidth = normalizeNonNegativeInteger(width, 0);
   const ratio = normalizeRatio(value, total);
   const resolved = ratio * safeWidth;
@@ -205,6 +213,7 @@ export const renderProgressBarTrack = ({
   backgroundCharacter = ' '
 }: RenderProgressBarTrackOptions): string => {
   const pieces = getProgressBarPieces({value, total, width, mode});
+  // tqdm-like behavior: in sub mode, unfilled area stays blank.
   const emptyCharacter = mode === 'full' ? backgroundCharacter : ' ';
   return (
     character.repeat(pieces.full) +
@@ -219,7 +228,6 @@ export function ProgressBar({
   width,
   color,
   backgroundColor,
-  centerText,
   showPercent = true,
   percentPosition = 'right',
   mode = 'sub',
@@ -241,7 +249,7 @@ export function ProgressBar({
     if (currentWidth !== measuredWidth) {
       setMeasuredWidth(currentWidth);
     }
-  });
+  }, [ref, measuredWidth]);
 
   const hasBorder = typeof borderStyle !== 'undefined';
   const widthBudget = getContentWidthFromProp(width, hasBorder);
@@ -250,13 +258,16 @@ export function ProgressBar({
 
   const ratio = normalizeRatio(value, total);
   const percentLabel = `${Math.round(ratio * 100)}%`;
+  // Keep percent label width stable ("  8%", " 25%", "100%") to avoid jitter.
   const percentField = padStartToDisplayWidth(percentLabel, 4);
   const renderPercent = showPercent && percentPosition !== 'none';
   const prefix = renderPercent && percentPosition === 'left' ? `${percentField} ` : '';
   const suffix = renderPercent && percentPosition === 'right' ? percentField : '';
+  const centeredPercentLabel = renderPercent && percentPosition === 'center' ? percentField : '';
   const textBudget = getDisplayWidth(prefix) + getDisplayWidth(suffix);
   const trackWidth = Math.max(0, availableWidth - textBudget);
 
+  // Build the raw track first, then optionally overlay centered percent text.
   const pieces = getProgressBarPieces({value, total, width: trackWidth, mode});
   const filled = character.repeat(pieces.full);
   const partial = pieces.partial;
@@ -264,11 +275,7 @@ export function ProgressBar({
   const empty = emptyCharacter.repeat(pieces.empty);
   const filledColumns = pieces.full + (pieces.partial ? 1 : 0);
   const track = `${filled}${partial}${empty}`;
-  const normalizedCenterText = centerText ?? '';
-  const centerLabel =
-    mode === 'full' && normalizedCenterText.length > 0
-      ? truncateToDisplayWidth(normalizedCenterText, trackWidth)
-      : '';
+  const centerLabel = truncateToDisplayWidth(centeredPercentLabel, trackWidth);
   const centerLabelWidth = getDisplayWidth(centerLabel);
   const centerStart =
     centerLabelWidth > 0 ? Math.floor((trackWidth - centerLabelWidth) / 2) : -1;
@@ -278,6 +285,8 @@ export function ProgressBar({
     centerLabelWidth > 0
       ? getCenterTextSegments(centerLabel, centerStart, filledColumns)
       : [];
+  // F = foreground(color), G = background(backgroundColor)
+  // filled: text uses G on F, empty: text uses F on G
   const filledLabelColor = backgroundColor ?? color;
   const filledLabelBackgroundColor = color ?? backgroundColor;
   const labelNode = (label: string) => (
