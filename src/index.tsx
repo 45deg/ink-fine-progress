@@ -54,10 +54,6 @@ export interface HighResProgressBarProps
   readonly percentPosition?: PercentPosition;
   readonly mode?: ProgressBarMode;
   readonly borderStyle?: BoxProps['borderStyle'];
-  readonly left?: number;
-  readonly right?: number;
-  readonly leftOffset?: number;
-  readonly rightOffset?: number;
   readonly character?: string;
   readonly backgroundCharacter?: BackgroundCharacter;
 }
@@ -228,10 +224,6 @@ export function ProgressBar({
   percentPosition = 'right',
   mode = 'sub',
   borderStyle,
-  left = 0,
-  right = 0,
-  leftOffset,
-  rightOffset,
   character = FULL_BLOCK,
   backgroundCharacter = ' ',
   ...textProps
@@ -262,11 +254,8 @@ export function ProgressBar({
   const renderPercent = showPercent && percentPosition !== 'none';
   const prefix = renderPercent && percentPosition === 'left' ? `${percentField} ` : '';
   const suffix = renderPercent && percentPosition === 'right' ? percentField : '';
-  // `left`/`right` emulate ink-progress-bar style width reservations.
-  const leftBudget = normalizeNonNegativeInteger(leftOffset ?? left, 0);
-  const rightBudget = normalizeNonNegativeInteger(rightOffset ?? right, 0);
   const textBudget = getDisplayWidth(prefix) + getDisplayWidth(suffix);
-  const trackWidth = Math.max(0, availableWidth - leftBudget - rightBudget - textBudget);
+  const trackWidth = Math.max(0, availableWidth - textBudget);
 
   const pieces = getProgressBarPieces({value, total, width: trackWidth, mode});
   const filled = character.repeat(pieces.full);

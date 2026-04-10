@@ -107,15 +107,6 @@ describe('ProgressBar component', () => {
     expect(lastFrame()).toBe('█'.repeat(12));
   });
 
-  it('applies left and right compatibility offsets', () => {
-    const {lastFrame} = render(
-      <ProgressBar value={100} width={10} left={2} right={1} showPercent={false} />
-    );
-
-    const frame = (lastFrame() ?? '').trimEnd();
-    expect(frame).toBe('█'.repeat(7));
-  });
-
   it('toggles percent label rendering', () => {
     const {lastFrame, rerender} = render(
       <ProgressBar value={50} width={14} backgroundCharacter="░" />

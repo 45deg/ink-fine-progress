@@ -45,12 +45,10 @@ function Gallery() {
       </Box>
 
       <Box marginTop={1} flexDirection="column">
-        <Text dimColor>3. Compatibility offsets (left/right)</Text>
+        <Text dimColor>3. Compact style (without side percent)</Text>
         <ProgressBar
           value={progress}
           width={42}
-          left={8}
-          right={5}
           showPercent={false}
           color="greenBright"
           backgroundColor="blackBright"
