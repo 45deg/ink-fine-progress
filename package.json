@@ -1,6 +1,6 @@
 {
   "name": "ink-fine-progress",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "High-resolution progress bar component for Ink with 1/8 block precision",
   "license": "MIT",
   "type": "module",
