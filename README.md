@@ -11,6 +11,7 @@ It keeps the familiar ergonomics of `ink-progress-bar` and `@inkjs/ui`, while sh
 - `sub` mode empty area is always space (tqdm-like)
 - Percent field is fixed-width (`"  8%"`, `" 25%"`, `"100%"`)
 - Optional centered label in `full` mode (`centerText`) with fill-aware color inversion
+- Width-aware text layout for centered labels (handles wide Unicode glyphs)
 - Works with fixed `width` or parent `<Box width={...}>` + `width="100%"`
 - Supports `left` / `right` compatibility offsets
 - Unified track background with `backgroundColor` (filled/unfilled consistent)
@@ -65,6 +66,17 @@ Also available:
 ```bash
 npm run example:basic
 ```
+
+## Terminal compatibility matrix
+
+| Terminal | Unicode sub-blocks (`▏..▉`) | Color rendering | Notes |
+|---|---|---|---|
+| iTerm2 (macOS) | ✅ | ✅ | Recommended baseline |
+| WezTerm | ✅ | ✅ | Works well with Nerd/monospace fonts |
+| Alacritty | ✅ | ✅ | No known issues |
+| VS Code integrated terminal | ✅ | ✅ | Depends on selected terminal font |
+| Windows Terminal | ✅ | ✅ | Use a Unicode-capable monospace font |
+| Legacy/limited terminals | ⚠️ | ⚠️ | Prefer `mode="full"` for safest rendering |
 
 ## Migration quick examples
 
@@ -143,3 +155,16 @@ All additional props are forwarded to Ink `<Text>`.
 - `default` export (`ProgressBar`)
 - `renderProgressBarTrack` (pure helper)
 - `getProgressBarPieces` (pure helper)
+- `getCenterTextSegments` (pure helper)
+
+## Release automation
+
+This repository is set up for automated releases with Changesets and GitHub Actions:
+
+1. `npm run changeset` to create a changeset file.
+2. Push to `main` opens/updates a version PR via `.github/workflows/release.yml`.
+3. Merged version PR publishes with provenance (`npm publish --provenance --access public`).
+
+Required repository secrets:
+
+- `NPM_TOKEN` (npm publish token)

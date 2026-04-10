@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useLayoutEffect, useState} from 'react';
 import {
   Box,
   Text,
@@ -7,6 +7,7 @@ import {
   type DOMElement,
   type TextProps
 } from 'ink';
+import stringWidth from 'string-width';
 
 export const FULL_BLOCK = '█';
 export const PARTIAL_BLOCKS = ['▏', '▎', '▍', '▌', '▋', '▊', '▉'] as const;
@@ -70,6 +71,39 @@ const normalizeFinite = (value: number, fallback: number): number =>
 const normalizeNonNegativeInteger = (value: number, fallback = 0): number =>
   Math.max(0, Math.floor(normalizeFinite(value, fallback)));
 
+const getDisplayWidth = (value: string): number => stringWidth(value);
+
+const getCharacterDisplayWidth = (value: string): number =>
+  Math.max(1, getDisplayWidth(value));
+
+const truncateToDisplayWidth = (value: string, maxWidth: number): string => {
+  const safeMaxWidth = normalizeNonNegativeInteger(maxWidth, 0);
+  if (safeMaxWidth === 0 || value.length === 0) {
+    return '';
+  }
+
+  let usedWidth = 0;
+  let output = '';
+
+  for (const character of value) {
+    const charWidth = getCharacterDisplayWidth(character);
+    if (usedWidth + charWidth > safeMaxWidth) {
+      break;
+    }
+
+    output += character;
+    usedWidth += charWidth;
+  }
+
+  return output;
+};
+
+const padStartToDisplayWidth = (value: string, targetWidth: number): string => {
+  const safeTargetWidth = normalizeNonNegativeInteger(targetWidth, 0);
+  const paddingWidth = Math.max(0, safeTargetWidth - getDisplayWidth(value));
+  return `${' '.repeat(paddingWidth)}${value}`;
+};
+
 const normalizeTotal = (total: number): number => {
   const normalized = normalizeFinite(total, DEFAULT_TOTAL);
   return normalized > 0 ? normalized : DEFAULT_TOTAL;
@@ -95,17 +129,18 @@ const getContentWidthFromProp = (
 
 export const getCenterTextSegments = (
   centerText: string,
-  startIndex: number,
-  filledLength: number
+  startColumn: number,
+  filledColumns: number
 ): CenterTextSegment[] => {
   if (centerText.length === 0) {
     return [];
   }
 
   const segments: CenterTextSegment[] = [];
+  let consumedColumns = 0;
 
-  for (const [index, character] of [...centerText].entries()) {
-    const overFilled = startIndex + index < filledLength;
+  for (const character of centerText) {
+    const overFilled = startColumn + consumedColumns < filledColumns;
     const previous = segments.at(-1);
 
     if (previous && previous.overFilled === overFilled) {
@@ -113,6 +148,8 @@ export const getCenterTextSegments = (
         ...previous,
         text: `${previous.text}${character}`
       };
+
+      consumedColumns += getCharacterDisplayWidth(character);
       continue;
     }
 
@@ -120,6 +157,8 @@ export const getCenterTextSegments = (
       text: character,
       overFilled
     });
+
+    consumedColumns += getCharacterDisplayWidth(character);
   }
 
   return segments;
@@ -200,13 +239,17 @@ export function ProgressBar({
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const [ref, setRef] = useState<DOMElement | null>(null);
 
-  if (ref) {
+  useLayoutEffect(() => {
+    if (!ref) {
+      return;
+    }
+
     // Keep the track synced with parent width when width is "100%" or omitted.
     const currentWidth = measureElement(ref).width;
     if (currentWidth !== measuredWidth) {
       setMeasuredWidth(currentWidth);
     }
-  }
+  });
 
   const hasBorder = typeof borderStyle !== 'undefined';
   const widthBudget = getContentWidthFromProp(width, hasBorder);
@@ -215,14 +258,14 @@ export function ProgressBar({
 
   const ratio = normalizeRatio(value, total);
   const percentLabel = `${Math.round(ratio * 100)}%`;
-  const percentField = percentLabel.padStart(4, ' ');
+  const percentField = padStartToDisplayWidth(percentLabel, 4);
   const renderPercent = showPercent && percentPosition !== 'none';
   const prefix = renderPercent && percentPosition === 'left' ? `${percentField} ` : '';
   const suffix = renderPercent && percentPosition === 'right' ? percentField : '';
   // `left`/`right` emulate ink-progress-bar style width reservations.
   const leftBudget = normalizeNonNegativeInteger(leftOffset ?? left, 0);
   const rightBudget = normalizeNonNegativeInteger(rightOffset ?? right, 0);
-  const textBudget = prefix.length + suffix.length;
+  const textBudget = getDisplayWidth(prefix) + getDisplayWidth(suffix);
   const trackWidth = Math.max(0, availableWidth - leftBudget - rightBudget - textBudget);
 
   const pieces = getProgressBarPieces({value, total, width: trackWidth, mode});
@@ -230,19 +273,21 @@ export function ProgressBar({
   const partial = pieces.partial;
   const emptyCharacter = mode === 'full' ? backgroundCharacter : ' ';
   const empty = emptyCharacter.repeat(pieces.empty);
+  const filledColumns = pieces.full + (pieces.partial ? 1 : 0);
   const track = `${filled}${partial}${empty}`;
   const normalizedCenterText = centerText ?? '';
   const centerLabel =
     mode === 'full' && normalizedCenterText.length > 0
-      ? normalizedCenterText.slice(0, trackWidth)
+      ? truncateToDisplayWidth(normalizedCenterText, trackWidth)
       : '';
+  const centerLabelWidth = getDisplayWidth(centerLabel);
   const centerStart =
-    centerLabel.length > 0 ? Math.floor((trackWidth - centerLabel.length) / 2) : -1;
-  const beforeCenter = centerLabel.length > 0 ? track.slice(0, centerStart) : '';
-  const afterCenter = centerLabel.length > 0 ? track.slice(centerStart + centerLabel.length) : '';
+    centerLabelWidth > 0 ? Math.floor((trackWidth - centerLabelWidth) / 2) : -1;
+  const beforeCenter = centerLabelWidth > 0 ? track.slice(0, centerStart) : '';
+  const afterCenter = centerLabelWidth > 0 ? track.slice(centerStart + centerLabelWidth) : '';
   const centerSegments =
-    centerLabel.length > 0
-      ? getCenterTextSegments(centerLabel, centerStart, filled.length + partial.length)
+    centerLabelWidth > 0
+      ? getCenterTextSegments(centerLabel, centerStart, filledColumns)
       : [];
   const filledLabelColor = backgroundColor ?? color;
   const filledLabelBackgroundColor = color ?? backgroundColor;

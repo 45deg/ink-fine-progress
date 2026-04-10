@@ -1,6 +1,7 @@
 import React from 'react';
 import {Box} from 'ink';
 import {render} from 'ink-testing-library';
+import stringWidth from 'string-width';
 import {describe, expect, it} from 'vitest';
 import {ProgressBar, renderProgressBarTrack, getCenterTextSegments} from '../src/index.js';
 
@@ -146,6 +147,28 @@ describe('ProgressBar component', () => {
     expect(frame3.length).toBe(frame1.length);
   });
 
+  it('snapshot: fixed-width percent suffix rendering', () => {
+    const {lastFrame, rerender} = render(
+      <ProgressBar value={8} total={100} width={14} />
+    );
+
+    const suffixes = [(lastFrame() ?? '').slice(-4)];
+
+    rerender(<ProgressBar value={25} total={100} width={14} />);
+    suffixes.push((lastFrame() ?? '').slice(-4));
+
+    rerender(<ProgressBar value={100} total={100} width={14} />);
+    suffixes.push((lastFrame() ?? '').slice(-4));
+
+    expect(suffixes).toMatchInlineSnapshot(`
+      [
+        "  8%",
+        " 25%",
+        "100%",
+      ]
+    `);
+  });
+
   it('renders centered text only in full mode', () => {
     const {lastFrame, rerender} = render(
       <ProgressBar
@@ -173,6 +196,53 @@ describe('ProgressBar component', () => {
     );
 
     expect(lastFrame()).not.toContain('25%');
+  });
+
+  it('snapshot: center text boundary segmentation', () => {
+    expect(getCenterTextSegments('25%', 8, 10)).toMatchInlineSnapshot(`
+      [
+        {
+          "overFilled": true,
+          "text": "25",
+        },
+        {
+          "overFilled": false,
+          "text": "%",
+        },
+      ]
+    `);
+  });
+
+  it('snapshot: centered text crossing filled/empty boundary', () => {
+    const {lastFrame} = render(
+      <ProgressBar
+        value={45}
+        total={100}
+        width={20}
+        mode="full"
+        centerText="45%"
+        showPercent={false}
+        backgroundCharacter="░"
+      />
+    );
+
+    expect(lastFrame()).toMatchInlineSnapshot('"████████45%░░░░░░░░░"');
+  });
+
+  it('keeps display width when center text contains wide characters', () => {
+    const {lastFrame} = render(
+      <ProgressBar
+        value={60}
+        total={100}
+        width={12}
+        mode="full"
+        centerText="進捗100%"
+        showPercent={false}
+        backgroundCharacter="░"
+      />
+    );
+
+    expect(stringWidth(lastFrame() ?? '')).toBe(12);
   });
 
   it('renders border and left percent position', () => {
